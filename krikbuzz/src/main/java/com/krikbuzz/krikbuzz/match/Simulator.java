@@ -1,0 +1,58 @@
+package com.krikbuzz.krikbuzz.match;
+
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.Random;
+
+@Component
+@EnableScheduling
+public class Simulator {
+    private static final String[] BATTERS = {"Rohit Sharma", "Shubman Gill", "Virat Kohli",
+            "Suryakumar Yadav", "Rishabh Pant", "Hardik Pandya", "Ravindra Jadeja",
+            "Axar Patel", "Kuldeep Yadav", "Arshdeep Singh", "Jasprit Bumrah"};
+    private static final String[] BOWLERS = {"Mohammed Siraj", "Mohammed Shami",
+            "Yuzvendra Chahal", "Prasidh Krishna", "Ravi Bishnoi"};
+    private static final int[] RUNS = {0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 4, 4, 6};
+
+    private final BallRepository repo;
+    private final MatchHub hub;
+    private final CommentaryService commentary;
+    private final Random random = new Random();
+
+    public Simulator(BallRepository repo, MatchHub hub, CommentaryService commentary) {
+        this.repo = repo;
+        this.hub = hub;
+        this.commentary = commentary;
+    }
+
+    @Scheduled(fixedRate = 2000)
+    public void bowl() {
+        Ball last = repo.findTopByMatchIdOrderBySeqDesc("demo").orElse(null);
+        int innings = last == null ? 1 : last.innings;
+        Scoreboard s = Scoreboard.of(repo.findByMatchIdAndInningsOrderBySeq("demo", innings));
+        if (s.finished()) {
+            innings++;
+            s = new Scoreboard();
+        }
+
+        Ball b = new Ball();
+        b.matchId = "demo";
+        b.seq = last == null ? 1 : last.seq + 1;
+        b.innings = innings;
+        b.overNo = s.legalBalls / 6 + 1;
+        b.ball = s.legalBalls % 6 + 1;
+        b.batter = BATTERS[s.striker];
+        b.bowler = BOWLERS[(b.overNo - 1) % BOWLERS.length];
+
+        int chance = random.nextInt(100);
+        if (chance < 4) { b.extra = "wide"; b.extraRuns = 1; }
+        else if (chance < 6) { b.extra = "noball"; b.extraRuns = 1; }
+        else if (chance < 11) b.wicket = true;
+        else b.runs = RUNS[random.nextInt(RUNS.length)];
+
+        b.commentary = commentary.line(b);
+        hub.publish(b);
+    }
+}
