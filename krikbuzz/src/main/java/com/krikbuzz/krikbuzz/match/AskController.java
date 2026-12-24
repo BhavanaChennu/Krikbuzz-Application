@@ -52,7 +52,8 @@ public class AskController {
         try {
             return groq.ask("Classify a question about the CURRENT cricket innings. Reply with one label only: "
                     + "TOP_SCORER, TOP_BOWLER, SCORE (runs, wickets, overs or run rate), FOURS (team total), "
-                    + "SIXES (team total), PLAYER (one named player's runs or wickets), OTHER (anything else, "
+                    + "SIXES (team total), PLAYER (one named player's runs or wickets), "
+                    + "BATTING (who is batting or bowling now), OTHER (anything else, "
                     + "including predictions, past innings or opinions).", q).toUpperCase();
         } catch (Exception e) {   // simple fallback if the AI is down
             return q.contains("top scorer") ? "TOP_SCORER" : q.equals("what is the score?") ? "SCORE" : "OTHER";
