@@ -28,7 +28,7 @@ public class Simulator {
     }
 
     @Scheduled(fixedRate = 2000)
-    public void bowl() {
+    public synchronized Ball bowl() {
         Ball last = repo.findTopByMatchIdOrderBySeqDesc("demo").orElse(null);
         int innings = last == null ? 1 : last.innings;
         Scoreboard s = Scoreboard.of(repo.findByMatchIdAndInningsOrderBySeq("demo", innings));
@@ -54,5 +54,6 @@ public class Simulator {
 
         b.commentary = commentary.line(b);
         hub.publish(b);
+        return b;
     }
 }
