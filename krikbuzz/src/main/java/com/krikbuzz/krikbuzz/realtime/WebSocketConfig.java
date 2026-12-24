@@ -1,4 +1,4 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.realtime;
 
 
 import org.springframework.context.annotation.Configuration;

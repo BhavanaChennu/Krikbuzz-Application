@@ -1,4 +1,4 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.prediction;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

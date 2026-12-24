@@ -1,4 +1,4 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.ai;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;

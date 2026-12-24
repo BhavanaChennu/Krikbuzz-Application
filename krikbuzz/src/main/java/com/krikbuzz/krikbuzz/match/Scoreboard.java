@@ -5,9 +5,9 @@ import java.util.List;
 
 public class Scoreboard {
     public int runs, wickets, legalBalls;
-    int striker = 0, nonStriker = 1, nextBatter = 2;
+    public int striker = 0, nonStriker = 1, nextBatter = 2;
 
-    static Scoreboard of(List<Ball> balls) {
+    public static Scoreboard of(List<Ball> balls) {
         Scoreboard s = new Scoreboard();
         balls.forEach(s::add);
         return s;
@@ -22,9 +22,9 @@ public class Scoreboard {
         if (legal && legalBalls % 6 == 0) swap();
     }
 
-    private void swap() { int t = striker; striker = nonStriker; nonStriker = t; }
+    private void swap() { int t = striker;  striker = nonStriker; nonStriker = t; }
 
-    boolean finished() { return wickets == 10 || legalBalls == 120; }
+    public boolean finished() { return wickets == 10 || legalBalls == 120; }
 
     public String getOvers() { return legalBalls / 6 + "." + legalBalls % 6; }
 

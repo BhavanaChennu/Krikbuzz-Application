@@ -1,8 +1,11 @@
 @import "tailwindcss";
+
 @keyframes pop {
-  0% { transform: scale(.5); opacity: 0 }
-  20% { transform: scale(1.1); opacity: 1 }
-  80% { opacity: 1 }
-  100% { opacity: 0 }
+    0% { transform: scale(.5); opacity: 0 }
+    20% { transform: scale(1.1); opacity: 1 }
+    80% { opacity: 1 }
+    100% { opacity: 0 }
 }
 .pop { animation: pop 1.6s forwards }
+
+button:focus-visible, input:focus-visible { outline: 2px solid #34d399; }

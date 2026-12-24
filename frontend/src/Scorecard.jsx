@@ -1,4 +1,6 @@
 export default function Scorecard({ balls }) {
+    if (!balls.length) return <p className="text-slate-400">No balls yet.</p>
+
     const bat = {}, bowl = {}
     for (const b of balls) {
         const p = bat[b.batter] ??= { runs: 0, faced: 0, out: false }

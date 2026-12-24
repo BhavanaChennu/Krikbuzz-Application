@@ -1,5 +1,8 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.ai;
 
+import com.krikbuzz.krikbuzz.match.Ball;
+import com.krikbuzz.krikbuzz.match.BallRepository;
+import com.krikbuzz.krikbuzz.match.Scoreboard;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

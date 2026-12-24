@@ -13,8 +13,8 @@ function Match({ token, logout }) {
   const [balls, setBalls] = useState([])
   const [online, setOnline] = useState(false)
   const [tab, setTab] = useState('Live')
-  const lastSeq = useRef(0)
   const [chats, setChats] = useState([])
+  const lastSeq = useRef(0)
 
   useEffect(() => {
     let ws, timer, stopped = false
@@ -34,14 +34,21 @@ function Match({ token, logout }) {
         if (!stopped) timer = setTimeout(connect, 1000)
       }
     }
-    fetch('/api/matches', { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => { if (!r.ok) throw r; return r.json() })
-        .then(m => {
-          if (stopped) return
-          lastSeq.current = Math.max(0, m[0].startSeq - 1)
-          connect()
-        })
-        .catch(() => { if (!stopped) logout() })
+    function start() {
+      fetch('/api/matches', { headers: { Authorization: `Bearer ${token}` } })
+          .then(r => {
+            if (r.status === 401) return logout()
+            if (!r.ok) throw r
+            return r.json()
+          })
+          .then(m => {
+            if (!m || stopped) return
+            lastSeq.current = Math.max(0, m[0].startSeq - 1)
+            connect()
+          })
+          .catch(() => { if (!stopped) timer = setTimeout(start, 3000) })
+    }
+    start()
     return () => { stopped = true; clearTimeout(timer); ws?.close() }
   }, [])
 
@@ -103,7 +110,6 @@ function Match({ token, logout }) {
                 ))}
               </ul>
           )}
-
           {tab === 'Scorecard' && <Scorecard balls={balls} />}
           {tab === 'Predict' && <Predict token={token} seq={last?.seq} />}
           {tab === 'Chat' && <Chat token={token} live={chats} />}

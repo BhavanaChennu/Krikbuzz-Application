@@ -1,7 +1,10 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.prediction;
 
 import com.krikbuzz.krikbuzz.auth.UserRepository;
+import com.krikbuzz.krikbuzz.match.*;
+import com.krikbuzz.krikbuzz.realtime.MatchHub;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -84,6 +87,15 @@ public class PredictionController {
         int gap = Math.abs(BUCKETS.indexOf(p.bucket) - actual);
         p.points = gap == 0 ? 10 : gap == 1 ? 3 : 0;
         predictions.save(p);
+    }
+
+    // every minute: save points, then remove balls older than the latest 3,000
+    @Scheduled(fixedRate = 60_000)
+    public void cleanUp() {
+        predictions.findByMatchId("demo").stream()
+                .filter(p -> p.points == null).forEach(this::score);
+        balls.findTopByMatchIdOrderBySeqDesc("demo")
+                .ifPresent(b -> balls.deleteByMatchIdAndSeqLessThan("demo", b.seq - 3000));
     }
 
     @GetMapping("/leaderboard")

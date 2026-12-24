@@ -1,6 +1,7 @@
-package com.krikbuzz.krikbuzz.match;
+package com.krikbuzz.krikbuzz.simulator;
 
 
+import com.krikbuzz.krikbuzz.match.Ball;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;

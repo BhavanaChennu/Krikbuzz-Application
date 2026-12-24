@@ -16,9 +16,10 @@ export default function Chat({ token, live }) {
     async function send(e) {
         e.preventDefault()
         const res = await fetch('/api/matches/demo/chat', { method: 'POST', headers, body: JSON.stringify({ text }) })
-        if (res.ok) { setText(''); setError('') }
-        else setError(res.status === 422 ? 'Message blocked: keep it friendly.'
-            : res.status === 429 ? 'Slow down: 5 messages per 10 seconds.' : 'Could not send.')
+            .catch(() => null)
+        if (res?.ok) { setText(''); setError('') }
+        else setError(res?.status === 422 ? 'Message blocked: keep it friendly.'
+            : res?.status === 429 ? 'Slow down: 5 messages per 10 seconds.' : 'Could not send.')
     }
 
     const all = [...new Map([...history, ...live].map(m => [m.id, m])).values()]
