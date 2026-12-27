@@ -56,10 +56,26 @@ public class Simulator {
         b.bowler = BOWLERS[team][(b.overNo - 1) % 5];
 
         int chance = random.nextInt(100);
-        if (chance < 4) { b.extra = "wide"; b.extraRuns = 1; }
-        else if (chance < 6) { b.extra = "noball"; b.extraRuns = 1; }
-        else if (chance < 11) b.wicket = true;
-        else b.runs = RUNS[random.nextInt(RUNS.length)];
+
+        b.runs = 0;
+        b.extraRuns = 0;
+        b.extra = null;
+        b.wicket = false;
+
+        if (chance < 4) {
+            b.extra = "wide";
+            b.extraRuns = 1;
+        }
+        else if (chance < 6) {
+            b.extra = "noball";
+            b.extraRuns = 1;
+        }
+        else if (chance < 11) {
+            b.wicket = true;
+        }
+        else {
+            b.runs = RUNS[random.nextInt(RUNS.length)];
+        }
 
         b.commentary = commentary.line(b);
         hub.publish(b);
