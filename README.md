@@ -1,22 +1,64 @@
-# Krikbuzz Live
-A real-time simulated cricket match centre with AI.
+# 🏏 Krikbuzz Live
 
-Live link: (add after deployment)
+Krikbuzz Live is an AI-powered, real-time cricket match application that allows fans to follow live scores, receive ball-by-ball updates, predict match outcomes, interact through fan chat and ask AI-powered questions about the match.
 
-## Stack
-Java 21, Spring Boot, WebSocket, PostgreSQL, React, Tailwind, Groq
+## Features
 
-## Run locally
-1. Create a PostgreSQL database named `krikbuzz`.
-2. Set `DB_PASSWORD`, `JWT_SECRET` (32+ characters) and `GROQ_API_KEY`.
-3. Run `KrikbuzzApplication` (port 8083).
-4. In `frontend`: `npm install` then `npm run dev`.
+- User registration and login with JWT authentication.
+- Live cricket scoreboard with runs, wickets, overs and run rate.
+- Real-time ball-by-ball updates using WebSockets.
+- Automatic demo match simulation.
+- Over-based predictions and scoring.
+- Live prediction leaderboard.
+- Real-time fan chat with AI moderation.
+- AI-generated cricket commentary.
+- Ask the Match – AI-powered match question answering.
 
-## How it works
-- Reconnect: the client sends its last `seq`; missed balls are queued before live ones.
-- No invented stats: Java calculates every number; the AI only classifies the question.
-- Predictions: only the next over is open. 10 points for the right bucket, 3 for the adjacent one.
+## Technology Stack
 
-## Limits at large scale
-One server holds all sockets, rate limits are in memory, and publishing is synchronized.
-Next steps would be Redis pub/sub and more instances.
+- **Frontend:** React.js, Vite, CSS
+- **Backend:** Java, Spring Boot
+- **Database:** PostgreSQL
+- **Authentication:** JWT
+- **Real-time Communication:** WebSockets
+- **AI Integration:** LLM API
+- **Build Tool:** Maven
+- **Deployment:** Render, Docker
+- **Version Control:** Git, GitHub
+
+## Architecture
+
+React Frontend → Spring Boot REST APIs / WebSockets → PostgreSQL Database and AI Services.
+
+## Live Application
+
+https://krikbuzz-live-13ru.onrender.com
+
+## Run Locally
+
+**Backend:**
+```bash
+cd krikbuzz
+mvn spring-boot:run
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Configure your PostgreSQL credentials, JWT secret and AI API key before starting the application.
+
+## Developer
+
+**Bhavana Chennu**
+
+B.Tech – Computer Science and Engineering
+
+GitHub: https://github.com/BhavanaChennu
+
+---
+
+Built with ❤️ for cricket fans. 🏏
