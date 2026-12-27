@@ -24,7 +24,8 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/health", "/api/auth/**", "/error", "/ws").permitAll()
+                        .requestMatchers("/api/health", "/api/auth/**", "/error", "/ws",
+                                "/", "/index.html", "/assets/**", "/*.svg").permitAll()
                         .requestMatchers("/api/matches/*/simulate").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtFilter(jwt), UsernamePasswordAuthenticationFilter.class);
