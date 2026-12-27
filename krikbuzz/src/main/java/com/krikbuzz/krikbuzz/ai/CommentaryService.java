@@ -21,30 +21,29 @@ public class CommentaryService {
 
     public CommentaryService(GroqClient groq) { this.groq = groq; }
 
-    public String line(Ball b) {   // never waits for the AI
-        String outcome = b.wicket ? "a wicket" : "wide".equals(b.extra) ? "a wide"
-                : b.extra != null ? "a no-ball" : b.runs == 0 ? "a dot ball" : b.runs + " run(s)";
+    public String line(Ball b) {
+        String[] words = {"dot ball", "one run", "two runs", "three runs", "four runs", "five runs", "six runs"};
+        String outcome = b.wicket ? "wicket" : "wide".equals(b.extra) ? "wide"
+                : b.extra != null ? "no-ball" : words[b.runs];
         var lines = cache.computeIfAbsent(outcome, k -> new CopyOnWriteArrayList<>());
-
         if (lines.size() < 4 && System.currentTimeMillis() > nextCall) {
             nextCall = System.currentTimeMillis() + 5000;
             worker.submit(() -> generate(outcome, lines));
         }
-        String text = lines.isEmpty() ? "{bowler} to {batter}: " + outcome + "."
-                : lines.get(random.nextInt(lines.size()));
-        return text.replace("{batter}", b.batter).replace("{bowler}", b.bowler);
+        String end = lines.isEmpty() ? outcome + "." : lines.get(random.nextInt(lines.size()));
+        return b.bowler + " to " + b.batter + ", " + end;
     }
 
     private void generate(String outcome, List<String> lines) {
         try {
-            String text = groq.ask("Write one plain cricket commentary line under 12 words. "
-                            + "Use {batter} and {bowler} for names. State only the result given. "
-                            + "Never mention shots, fielders, crowd, ball movement or emotions. No digits.",
-                    "Result of the ball: " + outcome);
-            String banned = "(?is).*(\\d|field|crowd|drive|flick|smash|sail|boundary|stump|catch).*";
-            if (text.contains("{batter}") && text.length() < 120 && !text.matches(banned))
+            String text = groq.ask("Finish a cricket commentary sentence that begins 'Bowler to batter, '. "
+                            + "Reply with only the ending, under 8 words. State only the result, in words. "
+                            + "No names, shots or fielders.", "Result: " + outcome)
+                    .replaceAll("^[\\s\"'.,]+|[\"']+$", "");
+            if (!text.isBlank() && text.length() < 80
+                    && !text.matches("(?is).*(\\d|field|crowd|drive|flick|smash|stump|catch|bowler|batter).*"))
                 lines.add(text);
-        } catch (Exception ignored) {   // the simple line is used instead
+        } catch (Exception ignored) {
         }
     }
 }

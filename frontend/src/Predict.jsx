@@ -20,6 +20,7 @@ export default function Predict({ token, seq }) {
         }
     }
     useEffect(() => { load() }, [seq])
+    useEffect(() => { setMessage('') }, [open?.over])
 
     async function predict(bucket) {
         const res = await fetch('/api/matches/demo/predictions', {

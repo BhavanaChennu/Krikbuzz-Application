@@ -24,15 +24,21 @@ public class GroqClient {
                 .baseUrl("https://api.groq.com/openai/v1")
                 .defaultHeader("Authorization", "Bearer " + key).build();
         this.model = model;
+        System.out.println("GROQ KEY LOADED: " + !key.isBlank());
     }
 
     public String ask(String system, String user) {
-        JsonNode res = client.post().uri("/chat/completions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("model", model, "reasoning_effort", "low", "max_completion_tokens", 500,
-                        "messages", List.of(Map.of("role", "system", "content", system),
-                                Map.of("role", "user", "content", user))))
-                .retrieve().body(JsonNode.class);
-        return res.path("choices").path(0).path("message").path("content").asString("").trim();
+        try {
+            JsonNode res = client.post().uri("/chat/completions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("model", model, "reasoning_effort", "low", "max_completion_tokens", 500,
+                            "messages", List.of(Map.of("role", "system", "content", system),
+                                    Map.of("role", "user", "content", user))))
+                    .retrieve().body(JsonNode.class);
+            return res.path("choices").path(0).path("message").path("content").asString("").trim();
+        } catch (RuntimeException e) {
+            System.out.println("GROQ FAILED: " + e.getMessage());
+            throw e;
+        }
     }
 }

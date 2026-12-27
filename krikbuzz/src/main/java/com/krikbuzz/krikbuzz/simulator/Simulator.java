@@ -14,11 +14,14 @@ import java.util.Random;
 @Component
 @EnableScheduling
 public class Simulator {
-    private static final String[] BATTERS = {"Rohit Sharma", "Shubman Gill", "Virat Kohli",
-            "Suryakumar Yadav", "Rishabh Pant", "Hardik Pandya", "Ravindra Jadeja",
-            "Axar Patel", "Kuldeep Yadav", "Arshdeep Singh", "Jasprit Bumrah"};
-    private static final String[] BOWLERS = {"Mohammed Siraj", "Mohammed Shami",
-            "Yuzvendra Chahal", "Prasidh Krishna", "Ravi Bishnoi"};
+    private static final String[][] BATTERS = {
+            {"Rohit Sharma", "Shubman Gill", "Virat Kohli", "Suryakumar Yadav", "Rishabh Pant", "Hardik Pandya",
+                    "Ravindra Jadeja", "Axar Patel", "Kuldeep Yadav", "Arshdeep Singh", "Jasprit Bumrah"},
+            {"Travis Head", "Mitchell Marsh", "Steve Smith", "Glenn Maxwell", "Marcus Stoinis", "Tim David",
+                    "Josh Inglis", "Pat Cummins", "Mitchell Starc", "Adam Zampa", "Josh Hazlewood"}};
+    private static final String[][] BOWLERS = {
+            {"Mitchell Starc", "Josh Hazlewood", "Pat Cummins", "Adam Zampa", "Nathan Ellis"},
+            {"Jasprit Bumrah", "Mohammed Siraj", "Arshdeep Singh", "Kuldeep Yadav", "Axar Patel"}};
     private static final int[] RUNS = {0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 4, 4, 6};
 
     private final BallRepository repo;
@@ -48,8 +51,9 @@ public class Simulator {
         b.innings = innings;
         b.overNo = s.legalBalls / 6 + 1;
         b.ball = s.legalBalls % 6 + 1;
-        b.batter = BATTERS[s.striker];
-        b.bowler = BOWLERS[(b.overNo - 1) % BOWLERS.length];
+        int team = (innings - 1) % 2;
+        b.batter = BATTERS[team][s.striker];
+        b.bowler = BOWLERS[team][(b.overNo - 1) % 5];
 
         int chance = random.nextInt(100);
         if (chance < 4) { b.extra = "wide"; b.extraRuns = 1; }

@@ -27,7 +27,7 @@ export default function Ask({ token }) {
                 ))}
             </div>
             <form onSubmit={e => { e.preventDefault(); ask(question) }} className="flex gap-2">
-                <input value={question} onChange={e => setQuestion(e.target.value)} required maxLength={200}
+                <input value={question} onChange={e => { setQuestion(e.target.value); setAnswer('') }}
                        aria-label="Question" placeholder="Ask the match…" className="flex-1 rounded-xl bg-slate-800 p-3" />
                 <button className="rounded-xl bg-emerald-600 px-4 font-bold">Ask</button>
             </form>
