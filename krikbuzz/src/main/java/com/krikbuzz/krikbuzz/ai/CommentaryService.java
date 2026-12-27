@@ -51,5 +51,4 @@ public class CommentaryService {
         } catch (Exception ignored) {
         }
     }
-    }
 }

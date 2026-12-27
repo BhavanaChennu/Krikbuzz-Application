@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -27,74 +28,124 @@ public class AskController {
 
     @PostMapping("/api/matches/{id}/ask")
     public Map<String, String> ask(@PathVariable String id, @RequestBody Request body) {
-        String q = body.question() == null ? "" : body.question().trim();
+        String q = body.question() == null ? "" : body.question().trim().toLowerCase();
         if (q.isEmpty() || q.length() > 200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-
-        var last = repo.findTopByMatchIdOrderBySeqDesc(id).orElse(null);
+        Ball last = repo.findTopByMatchIdOrderBySeqDesc(id).orElse(null);
         if (last == null) return Map.of("answer", "No balls have been bowled yet.");
         List<Ball> balls = repo.findByMatchIdAndInningsOrderBySeq(id, last.innings);
-        String quick = quick(q.toLowerCase(), balls, last);
-        if (quick != null) return Map.of("answer", quick);
-        String facts = facts(balls, last);
 
+        String answer = fromData(q, balls, last);
+        return Map.of("answer", answer != null ? answer : fromAi(q, balls, last));
+    }
+
+    private String fromData(String q, List<Ball> balls, Ball last) {
+        if (has(q, "\\b(will|win|winner|winning|predict\\w*|should|think)\\b")) return REFUSE;
+        String batting = last.innings % 2 == 1 ? "India" : "Australia";
+        if (has(q, "team|which match|what.*match"))
+            return "This is a simulated T20 match, India vs Australia. " + batting + " are batting.";
+
+        String player = player(q, balls);
+        if (player != null) return player;
+
+        if (has(q, "(run|strike) ?rate")) {
+            if (!has(q, "who|high|best|most")) return score(balls);
+            String best = balls.stream().map(b -> b.batter).distinct()
+                    .max(Comparator.comparingDouble(n -> strikeRate(balls, n))).orElseThrow();
+            return best + " has the highest strike rate: " + strikeRate(balls, best) + ".";
+        }
+        if (has(q, "wicket|wicet|wiket|wkt")) {
+            if (has(q, "most|more|high")) return leader(balls, b -> b.wicket, b -> b.bowler, b -> 1, "wickets");
+            if (has(q, "how many")) return "Wickets this innings: " + count(balls, b -> b.wicket) + ".";
+            return latest(balls, b -> b.wicket, b -> b.bowler + " took the latest wicket, dismissing " + b.batter);
+        }
+        if (has(q, "duck")) {
+            String ducks = balls.stream().filter(b -> b.wicket).map(b -> b.batter)
+                    .filter(n -> runs(balls, n) == 0).collect(Collectors.joining(", "));
+            return ducks.isEmpty() ? "Nobody is out for a duck this innings." : "Out for a duck: " + ducks + ".";
+        }
+        if (has(q, "four|\\b4s?\\b")) {
+            if (has(q, "how many")) return "Fours this innings: " + count(balls, b -> b.runs == 4) + ".";
+            return latest(balls, b -> b.runs == 4, b -> b.batter + " hit the latest four, off " + b.bowler);
+        }
+        if (has(q, "six|\\b6e?s?\\b")) {
+            if (has(q, "how many")) return "Sixes this innings: " + count(balls, b -> b.runs == 6) + ".";
+            return latest(balls, b -> b.runs == 6, b -> b.batter + " hit the latest six, off " + b.bowler);
+        }
+        if (has(q, "\\bdot")) {
+            Predicate<Ball> dot = b -> b.runs == 0 && b.extra == null && !b.wicket;
+            if (has(q, "how many")) return "Dot balls this innings: " + count(balls, dot) + ".";
+            return latest(balls, dot, b -> "The latest dot ball was bowled by " + b.bowler + " to " + b.batter);
+        }
+        if (has(q, "top|most (runs|score)|high"))
+            return leader(balls, b -> true, b -> b.batter, b -> b.runs, "runs");
+        if (has(q, "bowl")) return last.bowler + " bowled the last ball" + at(last) + ".";
+        if (has(q, "bat")) return last.batter + " faced the last ball" + at(last) + ".";
+        if (has(q, "score|\\bruns?\\b|\\bovers?\\b")) return score(balls);
+        return null;   // anything else goes to the AI
+    }
+
+    private String player(String q, List<Ball> balls) {
+        Set<String> words = Set.copyOf(Arrays.asList(q.split("\\W+")));
+        String out = balls.stream().flatMap(b -> java.util.stream.Stream.of(b.batter, b.bowler)).distinct()
+                .filter(n -> Arrays.stream(n.toLowerCase().split(" ")).anyMatch(words::contains))
+                .map(n -> {
+                    String text = "";
+                    if (balls.stream().anyMatch(b -> b.batter.equals(n)))
+                        text += n + " has " + runs(balls, n) + " runs, strike rate " + strikeRate(balls, n) + ". ";
+                    if (balls.stream().anyMatch(b -> b.bowler.equals(n)))
+                        text += n + " has " + count(balls, b -> b.wicket && b.bowler.equals(n)) + " wickets. ";
+                    return text;
+                }).collect(Collectors.joining()).trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private String fromAi(String q, List<Ball> balls, Ball last) {
+        String facts = "India vs Australia, simulated T20.\n" + score(balls)
+                + "\nLast ball: " + last.bowler + " to " + last.batter + "\n"
+                + balls.stream().map(b -> b.batter).distinct()
+                .map(n -> n + ": " + runs(balls, n) + " runs").collect(Collectors.joining("; "));
         try {
-            String answer = groq.ask("You answer questions about a simulated cricket innings using ONLY the FACTS. "
-                    + "Reply in one full, friendly sentence and write numbers as digits. If the facts cannot answer it, "
-                    + "or it asks for a prediction, opinion or rating, reply exactly: CANNOT\nFACTS:\n" + facts, q);
+            String answer = groq.ask("Answer in one sentence using ONLY the FACTS, numbers as digits. "
+                    + "If the facts cannot answer it, reply exactly: CANNOT\nFACTS:\n" + facts, q);
             boolean grounded = NUMBER.matcher(answer).results()
                     .allMatch(n -> NUMBER.matcher(facts).results().anyMatch(f -> f.group().equals(n.group())));
-            if (answer.isBlank() || answer.contains("CANNOT") || !grounded) return Map.of("answer", REFUSE);
-            return Map.of("answer", answer);
+            return answer.isBlank() || answer.contains("CANNOT") || !grounded ? REFUSE : answer;
         } catch (Exception e) {
-            return Map.of("answer", "AI is unavailable right now. " + score(balls));
+            return REFUSE;
         }
+    }
+
+    private boolean has(String q, String regex) { return Pattern.compile(regex).matcher(q).find(); }
+
+    private String at(Ball b) { return " (over " + (b.overNo - 1) + "." + b.ball + ")"; }
+
+    private long count(List<Ball> balls, Predicate<Ball> test) { return balls.stream().filter(test).count(); }
+
+    private int runs(List<Ball> balls, String name) {
+        return balls.stream().filter(b -> b.batter.equals(name)).mapToInt(b -> b.runs).sum();
+    }
+
+    private double strikeRate(List<Ball> balls, String name) {
+        long faced = count(balls, b -> b.batter.equals(name) && !"wide".equals(b.extra));
+        return faced == 0 ? 0 : Math.round(runs(balls, name) * 1000.0 / faced) / 10.0;
+    }
+
+    private String latest(List<Ball> balls, Predicate<Ball> test, java.util.function.Function<Ball, String> text) {
+        return balls.stream().filter(test).reduce((a, b) -> b)
+                .map(b -> text.apply(b) + at(b) + ".").orElse("None yet this innings.");
+    }
+
+    private String leader(List<Ball> balls, Predicate<Ball> test, java.util.function.Function<Ball, String> name,
+                          java.util.function.ToIntFunction<Ball> value, String unit) {
+        var totals = balls.stream().filter(test)
+                .collect(Collectors.groupingBy(name, Collectors.summingInt(value)));
+        if (totals.isEmpty()) return "No " + unit + " yet this innings.";
+        var best = Collections.max(totals.entrySet(), Map.Entry.comparingByValue());
+        return best.getKey() + " has the most " + unit + ": " + best.getValue() + ".";
     }
 
     private String score(List<Ball> balls) {
         Scoreboard s = Scoreboard.of(balls);
         return "Score: " + s.runs + "/" + s.wickets + " in " + s.getOvers() + " overs, run rate " + s.getRunRate() + ".";
-    }
-
-    private String quick(String q, List<Ball> balls, Ball last) {
-        boolean namesPlayer = balls.stream().flatMap(b -> java.util.stream.Stream.of(b.batter, b.bowler))
-                .flatMap(n -> Arrays.stream(n.toLowerCase().split(" "))).anyMatch(q::contains);
-        if (namesPlayer || q.contains("will")) return null;
-        String at = " (at over " + (last.overNo - 1) + "." + last.ball + ")";
-        if (q.contains("batting")) return last.batter + " was batting on the last ball" + at + ".";
-        if (q.contains("bowling")) return last.bowler + " bowled the last ball" + at + ".";
-        if (q.contains("top scorer") || q.contains("highest")) {
-            var runs = balls.stream().collect(Collectors.groupingBy(b -> b.batter, Collectors.summingInt(b -> b.runs)));
-            var top = Collections.max(runs.entrySet(), Map.Entry.comparingByValue());
-            return top.getKey() + " has the most runs: " + top.getValue() + at + ".";
-        }
-        if (q.contains("run rate") || q.contains("score")) return score(balls) + at;
-        return null;
-    }
-
-    private String facts(List<Ball> balls, Ball last) {
-        var out = new StringBuilder(score(balls));
-        out.append("\nLast ball: ").append(last.bowler).append(" bowled to ").append(last.batter)
-                .append(". They are the current bowler and batter.");
-
-        balls.stream().collect(Collectors.groupingBy(b -> b.batter, LinkedHashMap::new, Collectors.toList()))
-                .forEach((name, list) -> {
-                    int runs = list.stream().mapToInt(b -> b.runs).sum();
-                    long faced = list.stream().filter(b -> !"wide".equals(b.extra)).count();
-                    out.append("\nBatter ").append(name).append(": runs ").append(runs)
-                            .append(", balls ").append(faced)
-                            .append(", strike rate ").append(faced == 0 ? 0 : Math.round(runs * 1000.0 / faced) / 10.0)
-                            .append(", fours ").append(list.stream().filter(b -> b.runs == 4).count())
-                            .append(", sixes ").append(list.stream().filter(b -> b.runs == 6).count())
-                            .append(list.stream().anyMatch(b -> b.wicket) ? ", out" : ", not out");
-                });
-        balls.stream().collect(Collectors.groupingBy(b -> b.bowler, LinkedHashMap::new, Collectors.toList()))
-                .forEach((name, list) -> out.append("\nBowler ").append(name)
-                        .append(": wickets ").append(list.stream().filter(b -> b.wicket).count())
-                        .append(", runs given ").append(list.stream().mapToInt(b -> b.runs + b.extraRuns).sum())
-                        .append(", legal balls ").append(list.stream().filter(b -> b.extra == null).count()));
-
-        balls.stream().filter(b -> b.wicket).reduce((a, b) -> b).ifPresent(b -> out
-                .append("\nLatest wicket: ").append(b.bowler).append(" dismissed ").append(b.batter));
-        return out.toString();
     }
 }
