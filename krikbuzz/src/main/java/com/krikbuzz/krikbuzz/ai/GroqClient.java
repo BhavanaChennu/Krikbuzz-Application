@@ -8,6 +8,8 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -28,17 +30,23 @@ public class GroqClient {
     }
 
     public String ask(String system, String user) {
-        try {
-            JsonNode res = client.post().uri("/chat/completions")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("model", model, "reasoning_effort", "low", "max_completion_tokens", 500,
-                            "messages", List.of(Map.of("role", "system", "content", system),
-                                    Map.of("role", "user", "content", user))))
-                    .retrieve().body(JsonNode.class);
-            return res.path("choices").path(0).path("message").path("content").asString("").trim();
-        } catch (RuntimeException e) {
-            System.out.println("GROQ FAILED: " + e.getMessage());
-            throw e;
+        RuntimeException last = null;
+        for (String m : new LinkedHashSet<>(List.of(model, "openai/gpt-oss-120b", "qwen/qwen3.8-27b"))) {
+            try {
+                var body = new HashMap<String, Object>(Map.of("model", m, "max_completion_tokens", 600,
+                        "messages", List.of(Map.of("role", "system", "content", system),
+                                Map.of("role", "user", "content", user))));
+                if (m.startsWith("openai/")) body.put("reasoning_effort", "low");
+                JsonNode res = client.post().uri("/chat/completions")
+                        .contentType(MediaType.APPLICATION_JSON).body(body)
+                        .retrieve().body(JsonNode.class);
+                return res.path("choices").path(0).path("message").path("content").asString("")
+                        .replaceAll("(?s)<think>.*?</think>", "").trim();
+            } catch (RuntimeException e) {
+                System.out.println("GROQ FAILED " + m + ": " + e.getMessage());
+                last = e;
+            }
         }
+        throw last;
     }
 }
