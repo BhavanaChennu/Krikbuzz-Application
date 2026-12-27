@@ -80,7 +80,7 @@ public class AskController {
             return leader(balls, b -> true, b -> b.batter, b -> b.runs, "runs");
         if (has(q, "bowl")) return last.bowler + " bowled the last ball" + at(last) + ".";
         if (has(q, "bat")) return last.batter + " faced the last ball" + at(last) + ".";
-        if (has(q, "score|\\bruns?\\b|\\bovers?\\b")) return score(balls);
+        if (has(q, "score|\\bruns?\\b|\\bovers?\\b") && !has(q, "\\b(did|does|by|of)\\b")) return score(balls);
         return null;   // anything else goes to the AI
     }
 
